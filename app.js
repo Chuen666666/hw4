@@ -1,6 +1,8 @@
 'use strict';
 
-const image = document.getElementById('image');
+const image = document.createElement('img');
+image.id = 'image';
+image.draggable = false;
 const stage = document.getElementById('image-stage');
 const imageMessage = document.getElementById('image-message');
 const fileLabel = document.getElementById('filename');
@@ -98,7 +100,7 @@ function render() {
         instruction.textContent = first ? '點選物件的右下角。' : '點選物件的左上角。';
     }
 
-    image.classList.toggle('selectable', imageReady && !busy && !complete);
+    stage.classList.toggle('selectable', imageReady && !busy && !complete);
     confirm.disabled = busy || !complete;
     download.disabled = busy || !complete;
     reset.disabled = busy || !first;
@@ -115,7 +117,9 @@ function setAnnotation(annotation, reloadImage = false) {
         if (annotation) {
             image.alt = annotation.filename;
             image.src = apiUrl('image', annotation.filename);
+            stage.prepend(image);
         } else {
+            image.remove();
             image.removeAttribute('src');
             image.alt = '';
         }
@@ -201,7 +205,7 @@ image.addEventListener('error', () => {
     }
 });
 
-image.addEventListener('click', (event) => {
+stage.addEventListener('click', (event) => {
     if (busy || !imageReady || !current || isComplete()) {
         return;
     }

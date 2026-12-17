@@ -108,7 +108,7 @@ pre {
   user-select: none;
 }
 
-.image-stage img.selectable {
+.image-stage.selectable {
   cursor: crosshair;
 }
 
@@ -116,7 +116,6 @@ pre {
 .box {
   position: absolute;
   z-index: 1;
-  pointer-events: none;
 }
 
 .point {
@@ -158,7 +157,6 @@ pre {
 .actions {
   display: flex;
   align-items: center;
-  gap: .65rem;
 }
 
 .toolbar {
@@ -178,6 +176,7 @@ pre {
 
 .actions {
   flex-wrap: wrap;
+  gap: .65rem;
 }
 
 .button {
