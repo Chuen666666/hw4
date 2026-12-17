@@ -1,42 +1,68 @@
-<!DOCTYPE html>
-<html>
-	<head>
-		<meta charset = "utf-8">
-		<title>HW4</title>
-		<style type = "text/css">
-			div#box1{
-				position: absolute;
-				top:0px;
-				left:0px;
-				border:1px black solid;
-				width:800px;
-				height:600px;
-			}
-			div#box2{
-				position: absolute;
-				top:0px;
-				left:820px;
-				border:1px black solid;
-				width:400px;
-				height:600px;
-			}
-			div#box3{
-				position: absolute;
-				top:620px;
-				left:0px;
-			}
-		</style>
-	</head>
-	<body>
-		<div id="box1"></div>
-		<div id="box2">
-</div>
-		<div id="box3">
-			<form action = "#">
-				<input id = "submit" type = "button" value = "確認">
-				<input id = "reset" type = "button" value = "重置">
-				<a>下載</a>
-			</form>
-		</div>
-	</body>
+<!doctype html>
+<html lang="zh-Hant">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>影像標註｜作業四</title>
+        <link rel="stylesheet" href="styles.css" />
+        <script src="app.js" defer></script>
+    </head>
+    <body>
+        <main class="workspace">
+            <header class="page-header">
+                <p class="assignment">作業四</p>
+                <h1>影像標註</h1>
+            </header>
+
+            <div class="panels">
+                <section class="panel" aria-labelledby="image-heading">
+                    <div class="panel-heading">
+                        <h2 id="image-heading">標註圖片</h2>
+                        <span id="filename" class="filename"></span>
+                    </div>
+                    <div class="viewer">
+                        <div id="image-stage" class="image-stage" hidden>
+                            <img id="image" alt="" draggable="false" />
+                            <span id="box" class="box" aria-hidden="true" hidden></span>
+                            <span id="point" class="point" aria-hidden="true" hidden></span>
+                        </div>
+                        <p id="image-message" class="placeholder">正在載入圖片…</p>
+                    </div>
+                </section>
+
+                <section class="panel preview" aria-labelledby="preview-heading">
+                    <div class="panel-heading">
+                        <h2 id="preview-heading">VOC XML</h2>
+                    </div>
+                    <pre id="xml" tabindex="0" aria-label="VOC XML 預覽"></pre>
+                </section>
+            </div>
+
+            <div class="toolbar">
+                <div class="feedback">
+                    <p id="instruction" role="status"></p>
+                    <p id="error" class="error" role="alert" hidden></p>
+                    <button id="retry" type="button" class="button retry" hidden>重新載入</button>
+                </div>
+                <div class="actions">
+                    <button id="reset" type="button" class="button" disabled>重置</button>
+                    <button id="download" type="button" class="button" disabled>下載 XML</button>
+                    <button id="confirm" type="button" class="button primary" disabled>確認並載入下一張</button>
+                </div>
+            </div>
+        </main>
+
+        <dialog id="name-dialog" aria-labelledby="dialog-title">
+            <form id="name-form" method="dialog">
+                <h2 id="dialog-title">輸入物件名稱</h2>
+                <label for="object-name">物件名稱</label>
+                <input id="object-name" name="object-name" type="text" autocomplete="off" required autofocus />
+                <p id="dialog-error" class="error" role="alert" hidden></p>
+                <div class="actions">
+                    <button id="cancel-name" type="button" class="button">取消</button>
+                    <button id="save-name" type="submit" class="button primary">儲存</button>
+                </div>
+            </form>
+        </dialog>
+    </body>
 </html>

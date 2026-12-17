@@ -12,7 +12,7 @@ CREATE TABLE `HW4` (
   `ymax` int(4) DEFAULT NULL,
   `valid` tinyint(1) DEFAULT NULL,
   `image_data` MEDIUMBLOB NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 
 -- The original JPEG bytes are stored with each starter row.

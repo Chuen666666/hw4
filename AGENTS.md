@@ -53,5 +53,10 @@
 
 - Website files use `.html`, `.php`, `.sql`, `.js`, and `.css` extensions. Project files such as `AGENTS.md`, `README.md`, and `.gitignore` are also allowed.
 - `init.sql` imports the 15 original JPEGs into `HW4.image_data`. Preserve the original `folder` and `filename` values for VOC metadata. The `pic` folder value in the XML is metadata for the source dataset. PHP retrieves the image bytes from the database.
-- The planned public hostname is `hw4.chuen666666.com` via Cloudflare. Use relative URLs for same-origin browser requests so the same page can run locally and on the public host.
-- `index.html` currently contains the starter layout. Annotation interactions and the PHP endpoints are planned work.
+- The planned public hostname is `hw4.chuen666666.com` via Cloudflare Tunnel. Serve `index.html`, `app.js`, `styles.css`, and `api.php` from the PHP web root. Import `init.sql` separately. Use relative URLs for same-origin browser requests.
+- The PHP API uses PDO MySQL, DOM, and mbstring. Configure its database connection through the `HW4_DB_*` environment variables listed in the README. For a database built from the earlier `latin1` seed, run `ALTER TABLE HW4 CONVERT TO CHARACTER SET utf8mb4;` before storing non-ASCII object names.
+
+## Formatting and lint
+
+- Use LF line endings and one final newline. Follow the user's global VS Code formatting settings for each language.
+- Run the configured formatters and lint checks before handing off changes. The current settings use Prettier for HTML and JavaScript, the built-in VS Code formatter for CSS, PHP CS Fixer for PHP, and markdownlint for Markdown.

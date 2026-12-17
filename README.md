@@ -2,7 +2,9 @@
 
 在圖片上點選左上角和右下角，輸入物件名稱，即可預覽及下載 VOC XML。按「確認」後會載入下一張待標註圖片。
 
-- `index.html` 是網頁入口，目前為起始版面。
-- `init.sql` 用於初始化 MySQL，內含 15 張題目圖片。標註功能和 PHP 取圖待實作。
+## 本機執行
 
-預定網址為 `hw4.chuen666666.com`，使用 Cloudflare。
+1. 建立 `hw4` 資料庫並匯入 `init.sql`。SQL 內含 15 張題目圖片。
+2. 在專案目錄執行 `php -S 127.0.0.1:8080`，開啟 <http://127.0.0.1:8080>。PHP 預設連線到本機 MySQL，帳號為 `root`、密碼為空。可用 `HW4_DB_HOST`、`HW4_DB_PORT`、`HW4_DB_NAME`、`HW4_DB_USER`、`HW4_DB_PASSWORD` 調整。
+
+預定網址為 `hw4.chuen666666.com`，使用 Cloudflare Tunnel 指向執行 PHP 的主機。
