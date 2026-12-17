@@ -1,14 +1,13 @@
-# Homework 4: Image Annotation Tool
+# Homework 4 Image Annotation Tool
 
-## Assignment requirements
+## Annotation workflow
 
-- Automatically load the next pending image from the database. A `valid` value of `1` represents the assignment's `T` state. Starter rows have `valid = NULL`.
-- Show the image on the left and a live VOC XML preview on the right. The initial preview contains `folder` and `filename` from the database. Place the Confirm, Reset, and Download controls below the two panels.
-- On the first click, capture the upper-left corner as `xmin` and `ymin`. Write both values to the database, display the selected location with JavaScript, and immediately update the XML preview.
-- On the second click, capture the lower-right corner as `xmax` and `ymax` and prompt for the object name. Write the coordinates and name to the database and update the XML preview as the annotation changes.
-- On Reset, set all four coordinate fields to `NULL` and return the current image and XML preview to their initial annotation state.
-- On Confirm, set `valid` to `1`. Load the next pending image after the update succeeds.
-- On Download, export the current image's annotation as a VOC XML file.
+- Load the next pending image from the database in filename order. Seed rows have `valid = NULL`, and `valid = 1` means complete. Show a completion message once the queue is empty.
+- Show the image on the left and a live VOC XML preview on the right. Stack the panels on narrow screens. Show `folder` and `filename` in the initial XML and place the Confirm, Reset, and Download controls below the panels.
+- Save `xmin` and `ymin` after the first click and mark the selected point. Capture `xmax` and `ymax` after the second click, prompt for the object name, and save the point and name together. Update the XML after each save.
+- Store coordinates in the original image's pixel space. Validate image bounds and require the second point to lie below and to the right of the first. Support one object box per image.
+- On Reset, clear the object name and all four coordinates in the database and restore the initial preview. On Confirm, require a complete annotation, set `valid` to `1`, and load the next pending image.
+- Download complete annotations as VOC XML using the image's base name, such as `dog1.xml`. Generate the preview and download with the same XML serializer so text values are escaped consistently.
 
 ### VOC XML example
 
@@ -40,24 +39,52 @@
 | Update `valid` on Confirm | 10% |
 | Download the VOC XML file | 20% |
 
-## Implementation plan
+## Repository and database
 
-1. Use `index.html` as the entry point and keep the image and preview side by side. Put styles and interactions in `.css` and `.js` files. Use PHP to connect to MySQL and use `init.sql` to create and seed the table.
-2. Use the `1151538_hw4` table and its `filename` primary key. Support one object box per image under the current schema. Query pending images in filename order and show a completion message when the queue is empty. Use `utf8mb4` when storing object names.
-3. Convert click positions to original-image pixel coordinates, including when the displayed image is scaled. Mark the upper-left point after the first click and draw the completed box after the second. Check that both points fall inside the image and that the lower-right point is below and to the right of the upper-left point. Reset also clears the object name.
-4. Serve the JPEG stored in `1151538_hw4.image_data` by filename from PHP with `Content-Type: image/jpeg`. Use PHP for annotation reads, coordinate writes, Reset, and Confirm. Confirm only after the name and all four coordinates are present. If an update fails, keep the current image available for retry.
-5. Use the same XML generation logic for the preview and download. Escape XML text values and use the image's base name for the download, such as `dog1.xml`.
-6. Verify the initial view, database writes and preview after each click, Reset, Confirm and advance, the empty queue, and XML download. Also verify coordinates on scaled images and XML escaping for object names containing special characters.
-
-## Repository and deployment
-
+- `index.html`, `app.js`, and `styles.css` provide the browser interface. Use `影像標註` in the page heading and browser title. Use relative URLs for the styles, script, and API so the app works at the public root and the school path.
+- `api.php` handles `GET` actions `next`, `image`, and `download`. It handles `first`, `second`, `reset`, and `confirm` through JSON `POST` requests. Writes check the annotation version while holding a database row lock. On a stale write, return the current state so the browser can recover.
+- `init.sql` creates the `utf8mb4` table `1151538_hw4` with `filename` as its primary key. It seeds 15 original JPEGs in `image_data`. Preserve the original `folder` and `filename` values in VOC XML. PHP serves the image bytes as `image/jpeg`.
 - Website files use `.html`, `.php`, `.sql`, `.js`, and `.css` extensions. Project files such as `AGENTS.md`, `README.md`, and `.gitignore` are also allowed.
-- `init.sql` imports the 15 original JPEGs into `1151538_hw4.image_data`. Preserve the original `folder` and `filename` values for VOC metadata. The `pic` folder value in the XML is metadata for the source dataset. PHP retrieves the image bytes from the database.
-- The planned public hostname is `hw4.chuen666666.com` via Cloudflare Tunnel. Serve `index.html`, `app.js`, `styles.css`, and `api.php` from the PHP web root. Import `init.sql` separately. Use relative URLs for same-origin browser requests.
-- The PHP API uses PDO MySQL, DOM, and mbstring. Configure its database connection through the `HW4_DB_*` environment variables listed in the README.
-- To keep records in an earlier private installation, migrate its app-owned table with ``RENAME TABLE `HW4` TO `1151538_hw4`;``. If that table uses the earlier `latin1` schema, run ``ALTER TABLE `1151538_hw4` CONVERT TO CHARACTER SET utf8mb4;`` after renaming it. For a fresh course deployment, import `init.sql` into the assigned database to create the student-specific table.
+- For a private installation with records in the earlier app-owned table, use ``RENAME TABLE `HW4` TO `1151538_hw4`;`` to preserve those records. For an earlier `latin1` schema, use ``ALTER TABLE `1151538_hw4` CONVERT TO CHARACTER SET utf8mb4;`` after the rename.
+
+## Deployment
+
+- Apache on the school host serves the `~/public_html/hw4` checkout at `/~s1151538/hw4/`. Update that checkout with `git pull --ff-only`. [Live site](https://hw4.chuen666666.com/)
+- Import `init.sql` into the assigned MariaDB database during initial setup. Use the existing seeded table for routine deployments. Keep the SQL import copy outside the public directory.
+- PHP requires PDO MySQL, DOM, and mbstring. On the school server, configure the `HW4_DB_*` variables through Apache `SetEnv` in server-local `.htaccess`. Keep the database password and Tunnel token in server-local settings.
+- Cloudflare DNS uses a proxied CNAME from `hw4.chuen666666.com` to the `hw4` Tunnel. Keep the user-level `cloudflared` process running on the school server while the site needs to be reachable. The published application forwards to `http://127.0.0.1:80` with the path pattern below.
+
+```text
+^/~s1151538/hw4/(index\.html|app\.js|styles\.css|api\.php)?$
+```
+
+The Cloudflare URL Rewrite Rule matches the homepage and its required resources.
+
+```text
+http.host eq "hw4.chuen666666.com" and
+http.request.uri.path in {"/" "/index.html" "/app.js" "/styles.css" "/api.php"}
+```
+
+Set the path rewrite expression to `concat("/~s1151538/hw4", http.request.uri.path)` and preserve the query string so API actions reach PHP. The browser displays the clean public URL.
+
+### Database settings
+
+| Environment variable | Local development default |
+| --- | --- |
+| `HW4_DB_HOST` | `127.0.0.1` |
+| `HW4_DB_PORT` | `3306` |
+| `HW4_DB_NAME` | `hw4` |
+| `HW4_DB_USER` | `root` |
+| `HW4_DB_PASSWORD` | Empty |
+
+### Deployment checks
+
+- Check `GET /~s1151538/hw4/api.php?action=next` against Apache on the school host and `GET /api.php?action=next` on the public hostname. Both return an HTTP 200 response with an `annotation` field when PHP can read the database.
+- Open the public root from an external network and check the page layout, image, and initial XML. Use a separate test database when verifying actions that write annotations.
+- Check Apache's PHP error log when the API returns HTTP 500. The browser receives a generic error response.
 
 ## Formatting and lint
 
 - Use LF line endings and one final newline. Follow the user's global VS Code formatting settings for each language.
 - Run the configured formatters and lint checks before handing off changes. The current settings use Prettier for HTML and JavaScript, the built-in VS Code formatter for CSS, PHP CS Fixer for PHP, and markdownlint for Markdown.
+- Verify runtime changes with a seeded test database. Test the initial view, both clicks on a scaled image, persistence, reset, confirmation and queue exhaustion, and matching XML preview and download. Include Unicode object names and characters that require XML escaping.

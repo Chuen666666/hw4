@@ -31,14 +31,6 @@ body {
   padding-bottom: 1.6rem;
 }
 
-.assignment {
-  margin: 0 0 .45rem;
-  color: var(--accent);
-  font-size: .84rem;
-  font-weight: 700;
-  letter-spacing: .12em;
-}
-
 h1,
 h2,
 p {
