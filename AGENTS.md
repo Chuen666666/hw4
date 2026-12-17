@@ -43,18 +43,19 @@
 ## Implementation plan
 
 1. Use `index.html` as the entry point and keep the image and preview side by side. Put styles and interactions in `.css` and `.js` files. Use PHP to connect to MySQL and use `init.sql` to create and seed the table.
-2. Use the `HW4` table and its `filename` primary key. Support one object box per image under the current schema. Query pending images in filename order and show a completion message when the queue is empty. Use `utf8mb4` when storing object names.
+2. Use the `1151538_hw4` table and its `filename` primary key. Support one object box per image under the current schema. Query pending images in filename order and show a completion message when the queue is empty. Use `utf8mb4` when storing object names.
 3. Convert click positions to original-image pixel coordinates, including when the displayed image is scaled. Mark the upper-left point after the first click and draw the completed box after the second. Check that both points fall inside the image and that the lower-right point is below and to the right of the upper-left point. Reset also clears the object name.
-4. Serve the JPEG stored in `HW4.image_data` by filename from PHP with `Content-Type: image/jpeg`. Use PHP for annotation reads, coordinate writes, Reset, and Confirm. Confirm only after the name and all four coordinates are present. If an update fails, keep the current image available for retry.
+4. Serve the JPEG stored in `1151538_hw4.image_data` by filename from PHP with `Content-Type: image/jpeg`. Use PHP for annotation reads, coordinate writes, Reset, and Confirm. Confirm only after the name and all four coordinates are present. If an update fails, keep the current image available for retry.
 5. Use the same XML generation logic for the preview and download. Escape XML text values and use the image's base name for the download, such as `dog1.xml`.
 6. Verify the initial view, database writes and preview after each click, Reset, Confirm and advance, the empty queue, and XML download. Also verify coordinates on scaled images and XML escaping for object names containing special characters.
 
 ## Repository and deployment
 
 - Website files use `.html`, `.php`, `.sql`, `.js`, and `.css` extensions. Project files such as `AGENTS.md`, `README.md`, and `.gitignore` are also allowed.
-- `init.sql` imports the 15 original JPEGs into `HW4.image_data`. Preserve the original `folder` and `filename` values for VOC metadata. The `pic` folder value in the XML is metadata for the source dataset. PHP retrieves the image bytes from the database.
+- `init.sql` imports the 15 original JPEGs into `1151538_hw4.image_data`. Preserve the original `folder` and `filename` values for VOC metadata. The `pic` folder value in the XML is metadata for the source dataset. PHP retrieves the image bytes from the database.
 - The planned public hostname is `hw4.chuen666666.com` via Cloudflare Tunnel. Serve `index.html`, `app.js`, `styles.css`, and `api.php` from the PHP web root. Import `init.sql` separately. Use relative URLs for same-origin browser requests.
-- The PHP API uses PDO MySQL, DOM, and mbstring. Configure its database connection through the `HW4_DB_*` environment variables listed in the README. For a database built from the earlier `latin1` seed, run `ALTER TABLE HW4 CONVERT TO CHARACTER SET utf8mb4;` before storing non-ASCII object names.
+- The PHP API uses PDO MySQL, DOM, and mbstring. Configure its database connection through the `HW4_DB_*` environment variables listed in the README.
+- To keep records in an earlier private installation, migrate its app-owned table with ``RENAME TABLE `HW4` TO `1151538_hw4`;``. If that table uses the earlier `latin1` schema, run ``ALTER TABLE `1151538_hw4` CONVERT TO CHARACTER SET utf8mb4;`` after renaming it. For a fresh course deployment, import `init.sql` into the assigned database to create the student-specific table.
 
 ## Formatting and lint
 

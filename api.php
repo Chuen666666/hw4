@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+const ANNOTATION_TABLE = '`1151538_hw4`';
 const ANNOTATION_FIELDS = 'folder, filename, name, xmin, ymin, xmax, ymax, valid';
 
 class HttpError extends RuntimeException
@@ -105,7 +106,7 @@ function annotation(array $row): array
 
 function findImage(PDO $db, string $filename, bool $forUpdate = false): array
 {
-    $sql = 'SELECT ' . ANNOTATION_FIELDS . ', image_data FROM HW4 WHERE filename = ?';
+    $sql = 'SELECT ' . ANNOTATION_FIELDS . ', image_data FROM ' . ANNOTATION_TABLE . ' WHERE filename = ?';
     if ($forUpdate) {
         $sql .= ' FOR UPDATE';
     }
@@ -122,7 +123,8 @@ function readRequest(PDO $db): void
     switch ($_GET['action'] ?? 'next') {
         case 'next':
             $row = $db->query(
-                'SELECT ' . ANNOTATION_FIELDS . ' FROM HW4 WHERE COALESCE(valid, 0) <> 1 ORDER BY filename LIMIT 1'
+                'SELECT ' . ANNOTATION_FIELDS . ' FROM ' . ANNOTATION_TABLE
+                . ' WHERE COALESCE(valid, 0) <> 1 ORDER BY filename LIMIT 1'
             )->fetch();
             jsonResponse(['annotation' => $row === false ? null : annotation($row)]);
 
@@ -177,7 +179,11 @@ function updateAnnotation(PDO $db, array $row, array $request): void
                 throw new HttpError('已有左上角座標。', 409);
             }
             [$x, $y] = clickPosition($request, $row['image_data']);
-            query($db, 'UPDATE HW4 SET xmin = ?, ymin = ? WHERE filename = ?', [$x, $y, $filename]);
+            query(
+                $db,
+                'UPDATE ' . ANNOTATION_TABLE . ' SET xmin = ?, ymin = ? WHERE filename = ?',
+                [$x, $y, $filename]
+            );
 
             return;
 
@@ -193,14 +199,19 @@ function updateAnnotation(PDO $db, array $row, array $request): void
             if ($name === '' || mb_strlen($name, 'UTF-8') > 24 || preg_match('/[\p{Cc}\x{FFFE}\x{FFFF}]/u', $name)) {
                 throw new HttpError('物件名稱須為 1 至 24 個可用於 XML 的字元。', 422);
             }
-            query($db, 'UPDATE HW4 SET xmax = ?, ymax = ?, name = ? WHERE filename = ?', [$x, $y, $name, $filename]);
+            query(
+                $db,
+                'UPDATE ' . ANNOTATION_TABLE . ' SET xmax = ?, ymax = ?, name = ? WHERE filename = ?',
+                [$x, $y, $name, $filename]
+            );
 
             return;
 
         case 'reset':
             query(
                 $db,
-                'UPDATE HW4 SET xmin = NULL, ymin = NULL, xmax = NULL, ymax = NULL, name = NULL WHERE filename = ?',
+                'UPDATE ' . ANNOTATION_TABLE . ' SET xmin = NULL, ymin = NULL, xmax = NULL, ymax = NULL, name = NULL'
+                . ' WHERE filename = ?',
                 [$filename]
             );
 
@@ -210,7 +221,7 @@ function updateAnnotation(PDO $db, array $row, array $request): void
             if (!complete($row)) {
                 throw new HttpError('請先完成兩個座標和物件名稱。', 422);
             }
-            query($db, 'UPDATE HW4 SET valid = 1 WHERE filename = ?', [$filename]);
+            query($db, 'UPDATE ' . ANNOTATION_TABLE . ' SET valid = 1 WHERE filename = ?', [$filename]);
 
             return;
 

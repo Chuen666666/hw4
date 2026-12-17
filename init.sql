@@ -2,7 +2,7 @@
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 SET time_zone = "+00:00";
 
-CREATE TABLE `HW4` (
+CREATE TABLE `1151538_hw4` (
   `folder` varchar(24) NOT NULL,
   `filename` varchar(24) NOT NULL,
   `name` varchar(24) DEFAULT NULL,
@@ -16,7 +16,7 @@ CREATE TABLE `HW4` (
 
 
 -- The original JPEG bytes are stored with each starter row.
-INSERT INTO `HW4` (`folder`, `filename`, `name`, `xmin`, `ymin`, `xmax`, `ymax`, `valid`, `image_data`) VALUES
+INSERT INTO `1151538_hw4` (`folder`, `filename`, `name`, `xmin`, `ymin`, `xmax`, `ymax`, `valid`, `image_data`) VALUES
 ('pic', 'bird1.jpg', NULL, NULL, NULL, NULL, NULL, NULL,
 FROM_BASE64('/9j/4AAQSkZJRgABAQAAAQABAAD//gA7Q1JFQVRPUjogZ2QtanBlZyB2MS4wICh1c2luZyBJSkcgSlBFRyB2NjIpLCBxdWFsaXR5ID0gOTUK/9sAQwACAQEB
 AQECAQEBAgICAgIEAwICAgIFBAQDBAYFBgYGBQYGBgcJCAYHCQcGBggLCAkKCgoKCgYICwwLCgwJCgoK/9sAQwECAgICAgIFAwMFCgcGBwoKCgoKCgoKCgoK
@@ -21315,5 +21315,5 @@ ofht4SsvDutTTwX08jSwbQJNmBg5zwoooqEkpJg5PlN3xXph1WGOBbqSNo8gSJtJPqMMCOw7Vwl14Mi0
 rHL/AAw1O6+FWrHw1HrxPh2dnhns7pRKfLfPClQpAHHzEse5JPNdVqnhPRvhrb6d4dbw4mp6LbxB9NLyHEg4wznBDOpUYPGO1FFYYd81N36HRXS5kzJ134sX
 AkZdHmSxdOZDZqLidhtIC5xtUc+3I+tcmdc1/Wb3zLSB43Jyl3q0n2iX6iPOxfxzRRXVblOW12f/2Q=='));
 
-ALTER TABLE `HW4`
+ALTER TABLE `1151538_hw4`
   ADD PRIMARY KEY (`filename`);
