@@ -33,18 +33,17 @@ let busy = false;
 function apiUrl(action, filename) {
     const url = new URL('api.php', document.baseURI);
     url.searchParams.set('action', action);
-    if (filename !== undefined) {
-        url.searchParams.set('filename', filename);
-    }
+    if (filename !== undefined) url.searchParams.set('filename', filename);
+
     return url;
 }
 
 async function requestJson(action, options) {
     const response = await fetch(apiUrl(action), options);
     const data = await response.json();
-    if (!response.ok && !(response.status === 409 && data.annotation)) {
+    if (!response.ok && !(response.status === 409 && data.annotation))
         throw new Error(data.error || '無法完成這次操作。');
-    }
+
     return data;
 }
 
@@ -84,21 +83,13 @@ function render() {
         }
     }
 
-    if (loadFailed || imageFailed) {
-        imageMessage.textContent = '無法載入圖片。';
-    } else if (loaded && !current) {
-        imageMessage.textContent = '所有圖片都已完成標註。';
-    } else {
-        imageMessage.textContent = '正在載入圖片…';
-    }
+    if (loadFailed || imageFailed) imageMessage.textContent = '無法載入圖片。';
+    else if (loaded && !current) imageMessage.textContent = '所有圖片都已完成標註。';
+    else imageMessage.textContent = '正在載入圖片…';
 
-    if (!imageReady) {
-        instruction.textContent = '';
-    } else if (complete) {
-        instruction.textContent = '標註已儲存，可下載 XML 或確認後換圖。';
-    } else {
-        instruction.textContent = first ? '點選物件的右下角。' : '點選物件的左上角。';
-    }
+    if (!imageReady) instruction.textContent = '';
+    else if (complete) instruction.textContent = '標註已儲存，可下載 XML 或確認後換圖。';
+    else instruction.textContent = first ? '點選物件的右下角。' : '點選物件的左上角。';
 
     stage.classList.toggle('selectable', imageReady && !busy && !complete);
     confirm.disabled = busy || !complete;
@@ -118,7 +109,8 @@ function setAnnotation(annotation, reloadImage = false) {
             image.alt = annotation.filename;
             image.src = apiUrl('image', annotation.filename);
             stage.prepend(image);
-        } else {
+        }
+        else {
             image.remove();
             image.removeAttribute('src');
             image.alt = '';
@@ -155,9 +147,8 @@ async function loadNext(reloadImage = false) {
 }
 
 async function update(action, fields = {}) {
-    if (busy || !current) {
-        return false;
-    }
+    if (busy || !current) return false;
+
     busy = true;
     showError('');
     render();
@@ -174,7 +165,8 @@ async function update(action, fields = {}) {
             loaded = false;
             setAnnotation(null);
             await fetchNext();
-        } else {
+        }
+        else {
             setAnnotation(data.annotation);
         }
         if (data.error) {
@@ -232,23 +224,18 @@ stage.addEventListener('click', (event) => {
 
 nameForm.addEventListener('submit', async (event) => {
     event.preventDefault();
-    if (!secondPoint || busy) {
-        return;
-    }
+    if (!secondPoint || busy) return;
+
     const name = objectName.value.trim();
     if (!name || [...name].length > 24) {
         showError('物件名稱須為 1 至 24 個字元。');
         return;
     }
-    if (await update('second', {...secondPoint, name})) {
-        dialog.close();
-    }
+    if (await update('second', {...secondPoint, name})) dialog.close();
 });
 
 dialog.addEventListener('cancel', (event) => {
-    if (busy) {
-        event.preventDefault();
-    }
+    if (busy) event.preventDefault();
 });
 dialog.addEventListener('close', () => {
     secondPoint = null;
@@ -259,9 +246,8 @@ reset.addEventListener('click', () => void update('reset'));
 confirm.addEventListener('click', () => void update('confirm'));
 
 download.addEventListener('click', async () => {
-    if (busy || !isComplete()) {
-        return;
-    }
+    if (busy || !isComplete()) return;
+
     busy = true;
     showError('');
     render();
