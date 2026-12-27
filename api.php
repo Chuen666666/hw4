@@ -53,10 +53,26 @@ function filename(mixed $value): string
     return $value;
 }
 
+function hasBox(array $row): bool
+{
+    return isset($row['xmin'], $row['ymin'], $row['xmax'], $row['ymax'])
+        && $row['xmin'] >= 0 && $row['ymin'] >= 0
+        && $row['xmax'] > $row['xmin'] && $row['ymax'] > $row['ymin'];
+}
+
 function complete(array $row): bool
 {
-    return isset($row['name'], $row['xmin'], $row['ymin'], $row['xmax'], $row['ymax'])
-        && $row['name'] !== '';
+    return hasBox($row) && isset($row['name']) && preg_match('/[^\s\p{Z}]/u', $row['name']) === 1;
+}
+
+function objectName(mixed $value): string
+{
+    $name = is_string($value) ? preg_replace('/^[\s\p{Z}]+|[\s\p{Z}]+$/u', '', $value) : null;
+    if ($name === null || $name === '' || mb_strlen($name, 'UTF-8') > 24 || preg_match('/[\p{Cc}\x{FFFE}\x{FFFF}]/u', $name)) {
+        throw new HttpError('物件名稱須為 1 至 24 個可用於 XML 的字元。', 422);
+    }
+
+    return $name;
 }
 
 function vocXml(array $row): string
@@ -195,14 +211,33 @@ function updateAnnotation(PDO $db, array $row, array $request): void
             if ($x <= $row['xmin'] || $y <= $row['ymin']) {
                 throw new HttpError('第二點必須位於第一點的右下方。', 422);
             }
-            $name = is_string($request['name'] ?? null) ? trim($request['name']) : '';
-            if ($name === '' || mb_strlen($name, 'UTF-8') > 24 || preg_match('/[\p{Cc}\x{FFFE}\x{FFFF}]/u', $name)) {
-                throw new HttpError('物件名稱須為 1 至 24 個可用於 XML 的字元。', 422);
+            query(
+                $db,
+                'UPDATE ' . ANNOTATION_TABLE . ' SET xmax = ?, ymax = ? WHERE filename = ?',
+                [$x, $y, $filename]
+            );
+            // Support cached clients that still submit the second point and name together.
+            if (array_key_exists('name', $request)) {
+                $row['xmax'] = $x;
+                $row['ymax'] = $y;
+                saveObjectName($db, $row, $request['name']);
+            }
+
+            return;
+
+        case 'name':
+            saveObjectName($db, $row, $request['name'] ?? null);
+
+            return;
+
+        case 'cancel-second':
+            if (!hasBox($row) || $row['name'] !== null) {
+                throw new HttpError('這筆標註目前沒有待命名的右下角。', 409);
             }
             query(
                 $db,
-                'UPDATE ' . ANNOTATION_TABLE . ' SET xmax = ?, ymax = ?, name = ? WHERE filename = ?',
-                [$x, $y, $name, $filename]
+                'UPDATE ' . ANNOTATION_TABLE . ' SET xmax = NULL, ymax = NULL WHERE filename = ?',
+                [$filename]
             );
 
             return;
@@ -228,6 +263,14 @@ function updateAnnotation(PDO $db, array $row, array $request): void
         default:
             throw new HttpError('找不到這個功能。', 404);
     }
+}
+
+function saveObjectName(PDO $db, array $row, mixed $name): void
+{
+    if (!hasBox($row) || $row['name'] !== null) {
+        throw new HttpError('請先選擇兩個角點，或重置目前的標註。', 409);
+    }
+    query($db, 'UPDATE ' . ANNOTATION_TABLE . ' SET name = ? WHERE filename = ?', [objectName($name), $row['filename']]);
 }
 
 function writeRequest(PDO $db): void

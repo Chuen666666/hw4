@@ -10,7 +10,8 @@ CREATE TABLE `1151538_hw4` (
     `xmax` INT(4) DEFAULT NULL,
     `ymax` INT(4) DEFAULT NULL,
     `valid` TINYINT(1) DEFAULT NULL,
-    `image_data` MEDIUMBLOB NOT NULL
+    `image_data` MEDIUMBLOB NOT NULL,
+    PRIMARY KEY (`filename`)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
 
 
@@ -21373,6 +21374,3 @@ rHL/AAw1O6+FWrHw1HrxPh2dnhns7pRKfLfPClQpAHHzEse5JPNdVqnhPRvhrb6d4dbw4mp6LbxB9NLy
 AkZdHmSxdOZDZqLidhtIC5xtUc+3I+tcmdc1/Wb3zLSB43Jyl3q0n2iX6iPOxfxzRRXVblOW12f/2Q=='
         )
     );
-
-ALTER TABLE `1151538_hw4`
-    ADD PRIMARY KEY (`filename`);

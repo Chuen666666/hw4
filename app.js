@@ -7,6 +7,7 @@ const stage = document.getElementById('image-stage');
 const imageMessage = document.getElementById('image-message');
 const fileLabel = document.getElementById('filename');
 const point = document.getElementById('point');
+const endPoint = document.getElementById('end-point');
 const box = document.getElementById('box');
 const preview = document.getElementById('xml');
 const instruction = document.getElementById('instruction');
@@ -14,6 +15,7 @@ const errorMessage = document.getElementById('error');
 const retry = document.getElementById('retry');
 const reset = document.getElementById('reset');
 const download = document.getElementById('download');
+const downloadLast = document.getElementById('download-last');
 const confirm = document.getElementById('confirm');
 const dialog = document.getElementById('name-dialog');
 const nameForm = document.getElementById('name-form');
@@ -23,12 +25,19 @@ const cancelName = document.getElementById('cancel-name');
 const saveName = document.getElementById('save-name');
 
 let current = null;
-let secondPoint = null;
+const lastCompletedKey = 'hw4.lastCompleted';
+let lastCompleted = null;
 let loaded = false;
 let imageReady = false;
 let imageFailed = false;
 let loadFailed = false;
 let busy = false;
+
+try {
+    lastCompleted = sessionStorage.getItem(lastCompletedKey);
+} catch {
+    // Downloads still work in this page when session storage is unavailable.
+}
 
 function apiUrl(action, filename) {
     const url = new URL('api.php', document.baseURI);
@@ -57,25 +66,38 @@ function hasFirstPoint() {
     return current !== null && current.xmin !== null && current.ymin !== null;
 }
 
+function hasBox() {
+    return (
+        hasFirstPoint() &&
+        current.xmax !== null &&
+        current.ymax !== null &&
+        current.xmax > current.xmin &&
+        current.ymax > current.ymin
+    );
+}
+
 function isComplete() {
-    return hasFirstPoint() && current.xmax !== null && current.ymax !== null && Boolean(current.name);
+    return hasBox() && Boolean(current.name?.trim());
 }
 
 function render() {
     const first = hasFirstPoint();
+    const boxed = hasBox();
     const complete = isComplete();
     stage.hidden = !imageReady;
     imageMessage.hidden = imageReady;
     fileLabel.textContent = current?.filename ?? '';
     preview.textContent = current?.xml ?? '';
     point.hidden = !(imageReady && first);
-    box.hidden = !(imageReady && complete);
+    endPoint.hidden = box.hidden = !(imageReady && boxed);
     if (imageReady && first) {
         const width = image.naturalWidth;
         const height = image.naturalHeight;
         point.style.left = `${(current.xmin / width) * 100}%`;
         point.style.top = `${(current.ymin / height) * 100}%`;
-        if (complete) {
+        if (boxed) {
+            endPoint.style.left = `${(current.xmax / width) * 100}%`;
+            endPoint.style.top = `${(current.ymax / height) * 100}%`;
             box.style.left = point.style.left;
             box.style.top = point.style.top;
             box.style.width = `${((current.xmax - current.xmin) / width) * 100}%`;
@@ -89,16 +111,30 @@ function render() {
 
     if (!imageReady) instruction.textContent = '';
     else if (complete) instruction.textContent = '標註已儲存，可下載 XML 或確認後換圖。';
+    else if (boxed) instruction.textContent = '請輸入物件名稱。';
     else instruction.textContent = first ? '點選物件的右下角。' : '點選物件的左上角。';
 
-    stage.classList.toggle('selectable', imageReady && !busy && !complete);
+    stage.classList.toggle('selectable', imageReady && !busy && !boxed);
     confirm.disabled = busy || !complete;
     download.disabled = busy || !complete;
+    downloadLast.hidden = !lastCompleted;
+    downloadLast.disabled = busy;
+    if (lastCompleted) downloadLast.textContent = `下載上一張 XML（${lastCompleted}）`;
     reset.disabled = busy || !first;
     retry.hidden = !(loadFailed || imageFailed);
     retry.disabled = busy;
     cancelName.disabled = busy;
     saveName.disabled = busy;
+
+    const naming = imageReady && boxed && !complete;
+    if (naming && !dialog.open) {
+        nameForm.reset();
+        dialogError.textContent = '';
+        dialogError.hidden = true;
+        dialog.showModal();
+    } else if (!naming && dialog.open) {
+        dialog.close();
+    }
 }
 
 function setAnnotation(annotation, reloadImage = false) {
@@ -109,8 +145,7 @@ function setAnnotation(annotation, reloadImage = false) {
             image.alt = annotation.filename;
             image.src = apiUrl('image', annotation.filename);
             stage.prepend(image);
-        }
-        else {
+        } else {
             image.remove();
             image.removeAttribute('src');
             image.alt = '';
@@ -158,15 +193,19 @@ async function update(action, fields = {}) {
             headers: {'Content-Type': 'application/json'},
             body: JSON.stringify({action, filename: current.filename, version: current.version, ...fields})
         });
-        if (data.error && dialog.open) {
-            dialog.close();
-        }
         if (data.annotation.valid) {
+            if (action === 'confirm') {
+                lastCompleted = data.annotation.filename;
+                try {
+                    sessionStorage.setItem(lastCompletedKey, lastCompleted);
+                } catch {
+                    // Keep the download available in this page.
+                }
+            }
             loaded = false;
             setAnnotation(null);
             await fetchNext();
-        }
-        else {
+        } else {
             setAnnotation(data.annotation);
         }
         if (data.error) {
@@ -198,7 +237,7 @@ image.addEventListener('error', () => {
 });
 
 stage.addEventListener('click', (event) => {
-    if (busy || !imageReady || !current || isComplete()) {
+    if (busy || !imageReady || !current || hasBox()) {
         return;
     }
     const bounds = image.getBoundingClientRect();
@@ -215,44 +254,38 @@ stage.addEventListener('click', (event) => {
         showError('第二點必須位於第一點的右下方。');
         return;
     }
-    showError('');
-    secondPoint = {x, y};
-    nameForm.reset();
-    dialog.showModal();
-    showError('');
+    void update('second', {x, y});
 });
 
-nameForm.addEventListener('submit', async (event) => {
+nameForm.addEventListener('submit', (event) => {
     event.preventDefault();
-    if (!secondPoint || busy) return;
+    if (!hasBox() || busy) return;
 
     const name = objectName.value.trim();
     if (!name || [...name].length > 24) {
         showError('物件名稱須為 1 至 24 個字元。');
         return;
     }
-    if (await update('second', {...secondPoint, name})) dialog.close();
+    void update('name', {name});
 });
 
 dialog.addEventListener('cancel', (event) => {
-    if (busy) event.preventDefault();
+    event.preventDefault();
+    void update('cancel-second');
 });
-dialog.addEventListener('close', () => {
-    secondPoint = null;
-});
-cancelName.addEventListener('click', () => dialog.close());
+cancelName.addEventListener('click', () => void update('cancel-second'));
 retry.addEventListener('click', () => void loadNext(true));
 reset.addEventListener('click', () => void update('reset'));
 confirm.addEventListener('click', () => void update('confirm'));
 
-download.addEventListener('click', async () => {
-    if (busy || !isComplete()) return;
+async function downloadXml(filename) {
+    if (busy || !filename) return;
 
     busy = true;
     showError('');
     render();
     try {
-        const response = await fetch(apiUrl('download', current.filename));
+        const response = await fetch(apiUrl('download', filename));
         if (!response.ok) {
             const data = await response.json();
             throw new Error(data.error || '無法下載 XML。');
@@ -260,7 +293,7 @@ download.addEventListener('click', async () => {
         const url = URL.createObjectURL(await response.blob());
         const link = document.createElement('a');
         link.href = url;
-        link.download = current.filename.replace(/\.[^.]+$/, '') + '.xml';
+        link.download = filename.replace(/\.[^.]+$/, '') + '.xml';
         link.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (error) {
@@ -269,6 +302,11 @@ download.addEventListener('click', async () => {
         busy = false;
         render();
     }
+}
+
+download.addEventListener('click', () => {
+    if (isComplete()) void downloadXml(current.filename);
 });
+downloadLast.addEventListener('click', () => void downloadXml(lastCompleted));
 
 void loadNext();

@@ -4,10 +4,10 @@
 
 - Load the next pending image from the database in filename order. Seed rows have `valid = NULL`, and `valid = 1` means complete. Show a completion message once the queue is empty.
 - Show the image on the left and a live VOC XML preview on the right. Stack the panels on narrow screens. Show `folder` and `filename` in the initial XML and place the Confirm, Reset, and Download controls below the panels.
-- Save `xmin` and `ymin` after the first click and mark the selected point. Capture `xmax` and `ymax` after the second click, prompt for the object name, and save the point and name together. Update the XML after each save.
+- Save each corner immediately and update the preview and markers before prompting for the object name. Save the name separately. Cancel naming by clearing the second corner and retaining the first. Resume an already saved unnamed box on reload.
 - Store coordinates in the original image's pixel space. Validate image bounds and require the second point to lie below and to the right of the first. Support one object box per image.
 - On Reset, clear the object name and all four coordinates in the database and restore the initial preview. On Confirm, require a complete annotation, set `valid` to `1`, and load the next pending image.
-- Download complete annotations as VOC XML using the image's base name, such as `dog1.xml`. Generate the preview and download with the same XML serializer so text values are escaped consistently.
+- Download complete annotations as VOC XML using the image's base name, such as `dog1.xml`. Generate the preview and download with the same XML serializer. Keep the latest confirmed image available for download in the same browser tab.
 
 ### VOC XML example
 
@@ -42,8 +42,9 @@
 ## Repository and database
 
 - `index.html`, `app.js`, and `styles.css` provide the browser interface. Use `影像標註` in the page heading and browser title. Use relative URLs for the styles, script, and API so the app works at the public root and the school path.
-- `api.php` handles `GET` actions `next`, `image`, and `download`. It handles `first`, `second`, `reset`, and `confirm` through JSON `POST` requests. Writes check the annotation version while holding a database row lock. On a stale write, return the current state so the browser can recover.
+- `api.php` handles `GET` actions `next`, `image`, and `download`. It handles `first`, `second`, `name`, `cancel-second`, `reset`, and `confirm` through JSON `POST` requests. Writes check the annotation version while holding a database row lock. On a stale write, return the current state so the browser can recover.
 - `init.sql` creates the `utf8mb4` table `1151538_hw4` with `filename` as its primary key. It seeds 15 original JPEGs in `image_data`. Preserve the original `folder` and `filename` values in VOC XML. PHP serves the image bytes as `image/jpeg`.
+- The seed uses a single source folder and unique filenames. Use `migration-filename-key.sql` for an existing table that needs the same uniqueness guarantee. Keep one box per image for the current rubric. Supporting several boxes or repeated filenames across folders would require changing image identity and annotation storage.
 - Website files use `.html`, `.php`, `.sql`, `.js`, and `.css` extensions. Project files such as `AGENTS.md`, `README.md`, and `.gitignore` are also allowed.
 - For a private installation with records in the earlier app-owned table, use ``RENAME TABLE `HW4` TO `1151538_hw4`;`` to preserve those records. For an earlier `latin1` schema, use ``ALTER TABLE `1151538_hw4` CONVERT TO CHARACTER SET utf8mb4;`` after the rename.
 
