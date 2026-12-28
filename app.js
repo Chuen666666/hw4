@@ -49,10 +49,18 @@ function apiUrl(action, filename) {
 
 async function requestJson(action, options) {
     const response = await fetch(apiUrl(action), options);
-    const data = await response.json();
+    const data = await readJson(response);
     if (!response.ok && !(response.status === 409 && data.annotation))
         throw new Error(data.error || '無法完成這次操作。');
 
+    return data;
+}
+
+async function readJson(response) {
+    const data = await response.json().catch(() => null);
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+        throw new Error('伺服器回傳的資料有誤，請稍後再試。');
+    }
     return data;
 }
 
@@ -181,6 +189,16 @@ async function loadNext(reloadImage = false) {
     }
 }
 
+async function syncAnnotation(annotation) {
+    if (!annotation.valid) {
+        setAnnotation(annotation);
+        return;
+    }
+    loaded = false;
+    setAnnotation(null);
+    await fetchNext();
+}
+
 async function update(action, fields = {}) {
     if (busy || !current) return false;
 
@@ -193,21 +211,15 @@ async function update(action, fields = {}) {
             headers: {'Content-Type': 'application/json'},
             body: JSON.stringify({action, filename: current.filename, version: current.version, ...fields})
         });
-        if (data.annotation.valid) {
-            if (action === 'confirm') {
-                lastCompleted = data.annotation.filename;
-                try {
-                    sessionStorage.setItem(lastCompletedKey, lastCompleted);
-                } catch {
-                    // Keep the download available in this page.
-                }
+        if (action === 'confirm' && !data.error && data.annotation.valid) {
+            lastCompleted = data.annotation.filename;
+            try {
+                sessionStorage.setItem(lastCompletedKey, lastCompleted);
+            } catch {
+                // Keep the download available in this page.
             }
-            loaded = false;
-            setAnnotation(null);
-            await fetchNext();
-        } else {
-            setAnnotation(data.annotation);
         }
+        await syncAnnotation(data.annotation);
         if (data.error) {
             showError(data.error);
             return false;
@@ -278,24 +290,30 @@ retry.addEventListener('click', () => void loadNext(true));
 reset.addEventListener('click', () => void update('reset'));
 confirm.addEventListener('click', () => void update('confirm'));
 
-async function downloadXml(filename) {
+async function downloadXml(filename, version) {
     if (busy || !filename) return;
 
     busy = true;
     showError('');
     render();
     try {
-        const response = await fetch(apiUrl('download', filename));
+        const url = apiUrl('download', filename);
+        if (version !== undefined) url.searchParams.set('version', version);
+        const response = await fetch(url);
         if (!response.ok) {
-            const data = await response.json();
+            const data = await readJson(response);
+            if (response.status === 409 && data.annotation) await syncAnnotation(data.annotation);
             throw new Error(data.error || '無法下載 XML。');
         }
-        const url = URL.createObjectURL(await response.blob());
+        if (response.headers.get('Content-Type')?.split(';')[0] !== 'application/xml') {
+            throw new Error('伺服器未回傳 XML 檔案。');
+        }
+        const objectUrl = URL.createObjectURL(await response.blob());
         const link = document.createElement('a');
-        link.href = url;
+        link.href = objectUrl;
         link.download = filename.replace(/\.[^.]+$/, '') + '.xml';
         link.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
     } catch (error) {
         showError(error.message);
     } finally {
@@ -305,7 +323,7 @@ async function downloadXml(filename) {
 }
 
 download.addEventListener('click', () => {
-    if (isComplete()) void downloadXml(current.filename);
+    if (isComplete()) void downloadXml(current.filename, current.version);
 });
 downloadLast.addEventListener('click', () => void downloadXml(lastCompleted));
 

@@ -42,7 +42,7 @@
 ## Repository and database
 
 - `index.html`, `app.js`, and `styles.css` provide the browser interface. Use `影像標註` in the page heading and browser title. Use relative URLs for the styles, script, and API so the app works at the public root and the school path.
-- `api.php` handles `GET` actions `next`, `image`, and `download`. It handles `first`, `second`, `name`, `cancel-second`, `reset`, and `confirm` through JSON `POST` requests. Writes check the annotation version while holding a database row lock. On a stale write, return the current state so the browser can recover.
+- `api.php` handles `GET` actions `next`, `image`, and `download`. It handles `first`, `second`, `name`, `cancel-second`, `reset`, and `confirm` through JSON `POST` requests. Writes check the annotation version while holding a database row lock. Draft downloads also check the preview version. On a stale request, return the current state so the browser can recover.
 - `init.sql` creates the `utf8mb4` table `1151538_hw4` with `filename` as its primary key. It seeds 15 original JPEGs in `image_data`. Preserve the original `folder` and `filename` values in VOC XML. PHP serves the image bytes as `image/jpeg`.
 - The seed uses a single source folder and unique filenames. Use `migration-filename-key.sql` for an existing table that needs the same uniqueness guarantee. Keep one box per image for the current rubric. Supporting several boxes or repeated filenames across folders would require changing image identity and annotation storage.
 - Website files use `.html`, `.php`, `.sql`, `.js`, and `.css` extensions. Project files such as `AGENTS.md`, `README.md`, and `.gitignore` are also allowed.

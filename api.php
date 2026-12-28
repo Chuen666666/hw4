@@ -44,6 +44,11 @@ function jsonResponse(array $body, int $status = 200): void
     echo json_encode($body, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 }
 
+function staleResponse(array $current): void
+{
+    jsonResponse(['error' => '資料已更新，請查看最新標註。', 'annotation' => $current], 409);
+}
+
 function filename(mixed $value): string
 {
     if (!is_string($value) || $value === '' || mb_strlen($value, 'UTF-8') > 24) {
@@ -155,13 +160,19 @@ function readRequest(PDO $db): void
 
         case 'download':
             $row = findImage($db, filename($_GET['filename'] ?? null));
+            $current = annotation($row);
+            if (isset($_GET['version']) && $_GET['version'] !== $current['version']) {
+                staleResponse($current);
+
+                return;
+            }
             if (!complete($row)) {
                 throw new HttpError('請先完成兩個座標和物件名稱。', 409);
             }
             $base = pathinfo($row['filename'], PATHINFO_FILENAME) . '.xml';
             header('Content-Type: application/xml; charset=utf-8');
             header("Content-Disposition: attachment; filename*=UTF-8''" . rawurlencode($base));
-            echo vocXml($row);
+            echo $current['xml'];
 
             return;
 
@@ -290,7 +301,7 @@ function writeRequest(PDO $db): void
         $current = annotation($row);
         if ($current['valid'] || $current['version'] !== $request['version']) {
             $db->rollBack();
-            jsonResponse(['error' => '資料已更新，請查看最新標註。', 'annotation' => $current], 409);
+            staleResponse($current);
 
             return;
         }
